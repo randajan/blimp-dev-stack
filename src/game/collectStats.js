@@ -101,15 +101,21 @@ const attachRates = (usersList, avgPointsPerRound) => {
 
 }
 
-const compareUsers = (left, right) => {
+const hasKey = key=>key != null && key !== "";
+
+const compareUsers = indexBy=>(left, right) => {
     const ls = left.stats, rs = right.stats;
     if (rs.generalRate !== ls.generalRate) { return rs.generalRate - ls.generalRate; }
     if (rs.points !== ls.points) { return rs.points - ls.points; }
     if (rs.rounds !== ls.rounds) { return rs.rounds - ls.rounds; }
-    return String(left.aliasKey).localeCompare(String(right.aliasKey));
+    const leftIndex = left[indexBy], rightIndex = right[indexBy];
+    if (typeof leftIndex === "number" && typeof rightIndex === "number") { return leftIndex - rightIndex; }
+    return String(leftIndex ?? "").localeCompare(String(rightIndex ?? ""));
 };
 
-export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => {
+export const collectGameStats = (rounds, { pairBy, indexBy="aliasKey", pairById=false, me={} } = {}) => {
+    pairBy = pairBy || (pairById ? "id" : "aliasKey");
+
     const total = createStats();
     const publics = createStats();
     const anonynymous = createStats();
@@ -133,17 +139,18 @@ export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => 
 
             const msu = (isMe ? me : gru.sysUser) || {};
             const aliasKey = isMe ? "me" : msu.aliasKey;
+            const pairKey = isMe ? "me" : msu[pairBy];
+            const indexKey = isMe ? "me" : msu[indexBy];
 
             const group = aliasKey ? publics : anonynymous;
             addMemberStats(group, round, gru, points);
 
             delete gru.sysUser;
-            const key = pairById ? msu.id : aliasKey;
-            if (!key) { return gru; }
-            gru.sysUser = { aliasKey };
+            if (!hasKey(pairKey)) { return gru; }
+            if (hasKey(indexKey)) { gru.sysUser = { [indexBy]:indexKey }; }
 
-            let user = usersMap.get(key);
-            if (!user) { usersMap.set(key, user = createUserWithStats(msu, isMe)); }
+            let user = usersMap.get(pairKey);
+            if (!user) { usersMap.set(pairKey, user = createUserWithStats(msu, isMe)); }
 
             addMemberStats(user.stats, round, gru, points);
 
@@ -160,6 +167,7 @@ export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => 
 
     for (const user of usersMap.values()) {
         const { aliasKey, isMe, stats } = user;
+        const indexKey = isMe ? "me" : user[indexBy];
 
         const group = aliasKey ? publics : anonynymous;
         group.count = (group.count || 0) + 1;
@@ -170,7 +178,7 @@ export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => 
             noobRounds += stats.rounds;
         }
 
-        if (aliasKey || isMe) { usersList.push(user); }
+        if (hasKey(indexKey)) { usersList.push(user); }
     }
 
     const avgRoundPoints = noobRounds ? (noobPoints / noobRounds) : total.rounds ? (total.points / total.rounds) : 0;
@@ -179,7 +187,7 @@ export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => 
     attachRates(usersList, avgRoundPoints);
 
     //sort by generalRate
-    usersList.sort(compareUsers);
+    usersList.sort(compareUsers(indexBy));
 
     const highRate = usersList[0]?.stats.generalRate;
     const lowRate = usersList[usersList.length - 1]?.stats.generalRate;
@@ -190,7 +198,8 @@ export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => 
 
     const usersIndex = {};
     usersList.forEach((user, index) => {
-        const { aliasKey, stats } = user;
+        const { isMe, stats } = user;
+        const indexKey = isMe ? "me" : user[indexBy];
 
         stats.rank = index + 1;
         stats.rankAbove = usersList.length-index-1;
@@ -205,7 +214,7 @@ export const collectGameStats = (rounds, { pairById = false, me = {} } = {}) => 
             gradeRatings[stats.grade] = { high: stats.generalRate };
         }
 
-        usersIndex[aliasKey] = index;
+        usersIndex[indexKey] = index;
     });
 
     return {

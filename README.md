@@ -70,6 +70,19 @@ Komponenta dostává data přímo přes `users`. Směrování do profilu zůstá
 />
 ```
 
+## Herní statistiky
+
+`collectGameStats` může oddělit interní klíč použitý ke spojení uživatele napříč koly od bezpečného klíče veřejného indexu:
+
+```js
+const stats = collectGameStats(rounds, {
+    pairBy:"id",
+    indexBy:"crewId"
+});
+```
+
+`pairBy` určuje identitu uživatele při agregaci. `indexBy` určuje klíč v `stats.users.index` a ve vazbách uživatelů serializovaných kol. Uživatel bez hodnoty `indexBy` se do veřejného `users.list` nezařadí. Výchozí hodnotou obou voleb je `aliasKey`; starší `pairById:true` zůstává podporované jako kombinace `pairBy:"id"` a `indexBy:"aliasKey"`.
+
 ## Vývoj
 
 ```sh
