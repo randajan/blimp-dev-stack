@@ -1,6 +1,6 @@
 {
   "name": "@randajan/blimp-dev-stack",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Shared React components, global styles, and game-domain utilities for the Blimp ecosystem.",
   "type": "module",
   "main": "./dist/cjs/index.cjs",

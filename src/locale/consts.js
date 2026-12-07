@@ -5,6 +5,7 @@ import en from "@randajan/say/en";
 
 import defaultTranslations from "./defaultTranslations.json";
 import { msExplode } from "../time/msToClock.js";
+import { strictLocale } from "./tools.js";
 
 export { Say };
 
