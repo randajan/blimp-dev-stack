@@ -72,3 +72,10 @@ Say.prototype.duration = function(ms, opt={}) {
 
     return parts.join(" ");
 }
+
+
+export const getLocaleCol = (locale, columnName)=>`${columnName}${String.jet.capitalize(strictLocale(locale))}`;
+export const getLocaleCols = (locale, columnsName=[])=>columnsName.map(cn=>getLocaleCol(locale, cn));
+
+Say.prototype.column = function(columnName) { return getLocaleCol(this.locale.id, columnName); }
+Say.prototype.columns = function(columnNames) { return getLocaleCols(this.locale.id, columnNames); }
